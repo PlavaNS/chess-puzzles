@@ -28,6 +28,8 @@ copy("src/style.css", path.join(out, "style.css"))
 copy(`${A}/chessboard.css`, path.join(out, "assets/chessboard.css"))
 copy(`${A}/extensions/markers/markers.css`, path.join(out, "assets/extensions/markers/markers.css"))
 copy(`${A}/extensions/markers/markers.svg`, path.join(out, "assets/extensions/markers/markers.svg"))
+// the arrows extension loads this file even though src/arrows.js draws its own; without it the site answers with its 404 page
+copy(`${A}/extensions/arrows/arrows.svg`, path.join(out, "assets/extensions/arrows/arrows.svg"))
 copy(`${A}/extensions/promotion-dialog/promotion-dialog.css`, path.join(out, "assets/extensions/promotion-dialog/promotion-dialog.css"))
 copy(`${SF}.js`, path.join(out, "engine/stockfish-19-lite-single.js"))
 copy(`${SF}.wasm`, path.join(out, "engine/stockfish-19-lite-single.wasm"))
