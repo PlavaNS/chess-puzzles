@@ -36,7 +36,11 @@
     </div>
   </div>
 
-  <div id="board" class="board"></div>
+  <div class="frame">
+    <div id="ranks" class="ranks" aria-hidden="true"></div>
+    <div id="board" class="board"></div>
+    <div id="files" class="files" aria-hidden="true"></div>
+  </div>
 
   <section class="score">
     <div class="row">
@@ -50,8 +54,8 @@
     <button id="hint"><svg viewBox="0 0 24 24"><path d="M9 17.500h6M10 20.500h4M12 3.500a6 6 0 00-3.500 10.900V15h7v-.6A6 6 0 0012 3.500z"/></svg>Hint</button>
     <button id="solution"><svg viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg>Solution</button>
     <button id="analyze" hidden><svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-6M21 20H3"/></svg>Analysis</button>
-    <button id="back" disabled><svg viewBox="0 0 24 24"><path d="M14.500 5l-7 7 7 7"/></svg>Back</button>
-    <button id="fwd" disabled><svg viewBox="0 0 24 24"><path d="M9.500 5l7 7-7 7"/></svg>Forward</button>
+    <button id="back" class="arrow" aria-label="Back" disabled><svg viewBox="0 0 24 24"><path d="M14.500 5l-7 7 7 7"/></svg><span>Back</span></button>
+    <button id="fwd" class="arrow" aria-label="Forward" disabled><svg viewBox="0 0 24 24"><path d="M9.500 5l7 7-7 7"/></svg><span>Forward</span></button>
     <button id="retry" class="again" hidden>Try again</button>
     <button id="next" class="next" hidden>Next</button>
   </nav>

@@ -1,6 +1,8 @@
 import {Chess} from "chess.js"
 import {Chessboard, COLOR, INPUT_EVENT_TYPE, BORDER_TYPE} from "cm-chessboard/src/Chessboard.js"
 import {Markers} from "cm-chessboard/src/extensions/markers/Markers.js"
+import {RightClickAnnotator, MARKER_TYPE as DRAWN} from "cm-chessboard/src/extensions/right-click-annotator/RightClickAnnotator.js"
+import {BoardArrows} from "./arrows.js"
 import {PromotionDialog, PROMOTION_DIALOG_RESULT_TYPE} from "cm-chessboard/src/extensions/promotion-dialog/PromotionDialog.js"
 import {playSound, unlockSound, SOUNDS} from "./sound.js"
 import {PIECES} from "./pieces.js"
@@ -119,12 +121,23 @@ function applySkin() {
 }
 applySkin()
 
+// right mouse button: drag draws an arrow, a click marks the square; the marks fill the whole square here
+for (const t of Object.values(DRAWN)) t.slice = "markerSquare"
 const board = new Chessboard($("board"), {
     position: "8/8/8/8/8/8/8/8 w - - 0 1",
     assetsUrl: "./assets/",
     style: {borderType: BORDER_TYPE.none, showCoordinates: false, animationDuration: 180},
-    extensions: [{class: Markers, props: {autoMarkers: null}}, {class: PromotionDialog}]
+    extensions: [{class: Markers, props: {autoMarkers: null}}, {class: PromotionDialog}, {class: BoardArrows}, {class: RightClickAnnotator}]
 })
+// letters and numbers around the board, turned with it
+function drawCoordinates(color) {
+    const row = text => [...(color === COLOR.white ? text : [...text].reverse())].map(c => `<span>${c}</span>`).join("")
+    $("ranks").innerHTML = row("87654321")
+    $("files").innerHTML = row("abcdefgh")
+}
+drawCoordinates(COLOR.white)
+const clearMarks = () => { board.removeMarkers(); board.removeArrows() }
+$("board").addEventListener("mousedown", e => { if (e.button === 0) board.setAnnotations({}) }) // a left click wipes the drawing
 const clearInputMarks = () => { board.removeMarkers(MK.sel); board.removeMarkers(MK.dot); board.removeMarkers(MK.ring); board.removeMarkers(MK.over) }
 function showTargets(square) {
     clearInputMarks()
@@ -172,7 +185,7 @@ async function playUci(u, animated = true) {
     line.push({fen: game.fen(), from: m.from, to: m.to})
     view = ++ply
     moveSound(m)
-    board.removeMarkers()
+    clearMarks()
     await board.setPosition(game.fen(), animated)
     markLastMove(m.from, m.to)
     setButtons()
@@ -180,7 +193,7 @@ async function playUci(u, animated = true) {
 }
 async function showPosition(n) {
     view = Math.max(0, Math.min(line.length - 1, n))
-    board.removeMarkers()
+    clearMarks()
     await board.setPosition(line[view].fen, true)
     markLastMove(line[view].from, line[view].to)
     setButtons()
@@ -205,7 +218,8 @@ async function setUp() {
     ply = view = 0
     playerColor = game.turn() === "w" ? COLOR.black : COLOR.white // the first move is the opponent's
     board.disableMoveInput()
-    board.removeMarkers()
+    clearMarks()
+    drawCoordinates(playerColor)
     await board.setOrientation(playerColor)
     await board.setPosition(game.fen(), false)
     await wait(400)
@@ -410,8 +424,7 @@ function setButtons() {
     show("analyze", mode === "done")
     show("next", over)
     const nav = mode === "puzzle" || over
-    show("back", mode !== "done") // after a puzzle the bar belongs to Try again, Solution, Analysis and Next
-    show("fwd", mode !== "done")
+    $("acts").classList.toggle("done", mode === "done") // the arrows lose their labels to make room
     $("back").disabled = !nav || view === 0
     $("fwd").disabled = !nav || view >= line.length - 1
 }
