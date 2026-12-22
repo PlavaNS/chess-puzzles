@@ -1,5 +1,18 @@
 // Piece sounds, made live with Web Audio: soft sine notes with short decays, so nothing clicks or hisses.
+import moveMp3 from "./sfx/move.mp3"
+import captureMp3 from "./sfx/capture.mp3"
+import checkMp3 from "./sfx/check.mp3"
 let ac = null
+// recorded set: SFX by Enigmahack, AGPLv3+ (see licenses.txt)
+const recorded = {}
+const sample = name => (c, t) => {
+    if (!recorded[name]) return // still decoding in the first moments after the first tap
+    const s = c.createBufferSource(), g = c.createGain()
+    s.buffer = recorded[name]
+    g.gain.value = 0.7
+    s.connect(g).connect(c.destination)
+    s.start(t)
+}
 
 // one note: pitch glides from f1 to f2 while the volume rises for `up` seconds and fades out over `len`
 function note(ctx, t, f1, f2, len, vol, up = 0.005, type = "sine") {
@@ -26,6 +39,7 @@ const tock = (c, t, f = 1, v = 1) => {
 }
 
 export const SOUNDS = {
+    sfx: {name: "SFX", move: sample("move"), capture: sample("capture"), castle: sample("move"), check: sample("check")},
     club: {name: "Club", move: (c, t) => tock(c, t), capture: (c, t) => { tock(c, t, 1.35, 1.1); tock(c, t + 0.045, 0.85, 0.8) },
         castle: (c, t) => { tock(c, t); tock(c, t + 0.11, 0.94) }, check: (c, t) => { tock(c, t, 1.25); note(c, t + 0.03, 988, 988, 0.2, 0.14) }},
     bubble: {name: "Bubble", move: (c, t) => pop(c, t, 380), capture: (c, t) => { pop(c, t, 520); pop(c, t + 0.075, 330) },
@@ -46,7 +60,11 @@ export const SOUNDS = {
 
 // browsers allow sound only after the first tap, so the audio starts there
 export function unlockSound() {
-    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)()
+    if (!ac) {
+        ac = new (window.AudioContext || window.webkitAudioContext)()
+        for (const [name, bytes] of Object.entries({move: moveMp3, capture: captureMp3, check: checkMp3}))
+            ac.decodeAudioData(bytes.slice().buffer).then(b => { recorded[name] = b })
+    }
     if (ac.state !== "running") ac.resume()
 }
 export function playSound(set, kind) {
