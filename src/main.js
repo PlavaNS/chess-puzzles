@@ -186,17 +186,27 @@ async function playUci(u, animated = true) {
     view = ++ply
     moveSound(m)
     clearMarks()
-    await board.setPosition(game.fen(), animated)
     markLastMove(m.from, m.to)
+    await board.setPosition(game.fen(), animated)
     setButtons()
     return m
+}
+let sliding = null
+async function slide() { // clicks during a slide only change the target, so fast stepping never queues up
+    let shown
+    do {
+        shown = view
+        await board.setPosition(line[shown].fen, true)
+    } while (shown !== view)
+    sliding = null
 }
 async function showPosition(n) {
     view = Math.max(0, Math.min(line.length - 1, n))
     clearMarks()
-    await board.setPosition(line[view].fen, true)
     markLastMove(line[view].from, line[view].to)
     setButtons()
+    sliding = sliding || slide()
+    await sliding
 }
 
 function goal() {
@@ -305,10 +315,12 @@ async function puzzleMove(u) {
     const m = await playUci(u, false)
     const last = step === pz.moves.length - 1
     if (uci(m) === pz.moves[step] || (last && game.isCheckmate())) {
-        board.addMarker(MK.ok, m.to)
-        board.addMarker(MK.okBadge, m.to)
         step++
-        if (step >= pz.moves.length) return finish(true)
+        if (step >= pz.moves.length) { // the tick only when the whole puzzle is done
+            board.addMarker(MK.ok, m.to)
+            board.addMarker(MK.okBadge, m.to)
+            return finish(true)
+        }
         say("Good move!", "Keep going.", "good")
         await wait(500)
         await playUci(pz.moves[step])
