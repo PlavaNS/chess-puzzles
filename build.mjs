@@ -11,7 +11,7 @@ const A = "node_modules/cm-chessboard/assets"
 const SF = "node_modules/stockfish/bin/stockfish-19-lite-single"
 const FONT = process.env.ILWG_FONT || "../../GamePortal/static/assets/fonts/montserrat-900.woff2"
 const copy = (from, to) => { fs.mkdirSync(path.dirname(to), {recursive: true}); fs.copyFileSync(from, to) }
-await build({entryPoints: ["src/main.js"], bundle: true, minify: true, format: "iife", target: "es2019", loader: {".svg": "text", ".mp3": "binary"},
+await build({entryPoints: ["src/main.js"], bundle: true, minify: true, format: "iife", target: "es2019", loader: {".svg": "text"},
   outfile: path.join(out, "game.js"), logLevel: "warning"})
 const coach = fs.readFileSync("src/coach.svg", "utf8")
 // app icon: the character with the neutral face on a round background

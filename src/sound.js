@@ -1,19 +1,6 @@
-// Piece sounds, made live with Web Audio: soft sine notes with short decays, so nothing clicks or hisses.
-import moveMp3 from "./sfx/move.mp3"
-import captureMp3 from "./sfx/capture.mp3"
-import checkMp3 from "./sfx/check.mp3"
+// Piece sounds: computed knocks (knock.js) and soft notes, all made here with Web Audio.
+import {KNOCKS, render} from "./knock.js"
 let ac = null
-// recorded set: SFX by Enigmahack, AGPLv3+ (see licenses.txt)
-const recorded = {}
-const sample = name => (c, t) => {
-    if (!recorded[name]) return // still decoding in the first moments after the first tap
-    const s = c.createBufferSource(), g = c.createGain()
-    s.buffer = recorded[name]
-    g.gain.value = 0.7
-    s.connect(g).connect(c.destination)
-    s.start(t)
-}
-
 // one note: pitch glides from f1 to f2 while the volume rises for `up` seconds and fades out over `len`
 function note(ctx, t, f1, f2, len, vol, up = 0.005, type = "sine") {
     const o = ctx.createOscillator(), g = ctx.createGain()
@@ -31,17 +18,24 @@ const pop = (c, t, f, v = 0.3) => note(c, t, f, f * 1.7, 0.11, v, 0.008)
 const bar = (c, t, f, v = 0.28) => { note(c, t, f, f, 0.32, v); note(c, t, f * 4, f * 4, 0.07, v * 0.22) }
 const bell = (c, t, f, v = 0.2) => { note(c, t, f, f, 0.7, v); note(c, t, f * 2, f * 2, 0.4, v * 0.35); note(c, t, f * 5.4, f * 5.4, 0.09, v * 0.12) }
 
-// a wooden piece on a wooden board: a tiny bright tick, a short knock and a low body, all without noise
-const tock = (c, t, f = 1, v = 1) => {
-    note(c, t, 1150 * f, 820 * f, 0.022, 0.1 * v, 0.001)
-    note(c, t, 520 * f, 410 * f, 0.05, 0.21 * v, 0.0015, "triangle")
-    note(c, t, 205 * f, 160 * f, 0.085, 0.19 * v, 0.002)
+// a piece hitting a board: computed once per set and move type, then replayed
+const cache = {}
+const knock = (id, kind) => (c, t) => {
+    const key = id + kind
+    if (!cache[key]) {
+        const data = render(KNOCKS[id], kind, c.sampleRate)
+        cache[key] = c.createBuffer(1, data.length, c.sampleRate)
+        cache[key].copyToChannel(data, 0)
+    }
+    const s = c.createBufferSource()
+    s.buffer = cache[key]
+    s.connect(c.destination)
+    s.start(t)
 }
 
 export const SOUNDS = {
-    sfx: {name: "SFX", move: sample("move"), capture: sample("capture"), castle: sample("move"), check: sample("check")},
-    club: {name: "Club", move: (c, t) => tock(c, t), capture: (c, t) => { tock(c, t, 1.35, 1.1); tock(c, t + 0.045, 0.85, 0.8) },
-        castle: (c, t) => { tock(c, t); tock(c, t + 0.11, 0.94) }, check: (c, t) => { tock(c, t, 1.25); note(c, t + 0.03, 988, 988, 0.2, 0.14) }},
+    ...Object.fromEntries(Object.entries(KNOCKS).map(([id, k]) => [id, {name: k.name,
+        move: knock(id, "move"), capture: knock(id, "capture"), castle: knock(id, "castle"), check: knock(id, "check")}])),
     bubble: {name: "Bubble", move: (c, t) => pop(c, t, 380), capture: (c, t) => { pop(c, t, 520); pop(c, t + 0.075, 330) },
         castle: (c, t) => { pop(c, t, 380); pop(c, t + 0.1, 450) }, check: (c, t) => { pop(c, t, 480); pop(c, t + 0.09, 700) }},
     marimba: {name: "Marimba", move: (c, t) => bar(c, t, 392), capture: (c, t) => { bar(c, t, 523); bar(c, t + 0.08, 392) },
@@ -60,11 +54,7 @@ export const SOUNDS = {
 
 // browsers allow sound only after the first tap, so the audio starts there
 export function unlockSound() {
-    if (!ac) {
-        ac = new (window.AudioContext || window.webkitAudioContext)()
-        for (const [name, bytes] of Object.entries({move: moveMp3, capture: captureMp3, check: checkMp3}))
-            ac.decodeAudioData(bytes.slice().buffer).then(b => { recorded[name] = b })
-    }
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)()
     if (ac.state !== "running") ac.resume()
 }
 export function playSound(set, kind) {

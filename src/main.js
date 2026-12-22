@@ -13,6 +13,7 @@ const $ = id => document.getElementById(id)
 // ---------- player state (kept in this browser) ----------
 const fresh = () => ({r: 1500, rd: 350, solved: 0, failed: 0, streak: 0, best: 0, hist: [], seen: [], skin2: {board: "walnut", pieces: "classic", sound: "club"}})
 let me = load()
+if (!SOUNDS[me.skin2.sound]) me.skin2.sound = "club" // the saved set was removed from the game
 function load() {
     try { return Object.assign(fresh(), JSON.parse(localStorage.getItem(STORE)) || {}) } catch { return fresh() }
 }
