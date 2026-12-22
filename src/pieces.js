@@ -1,5 +1,12 @@
-// Piece sets, 40x40 per piece. "Classic" is the Cburnett set (CC BY-SA 3.0); the others are our own drawings.
+// Piece sets, 40x40 per piece. Authors and licences are listed in the settings window (index.html).
+// The files in pieces/ are made by art/pieces.mjs; sets without a file are our own drawings.
 import classic from "cm-chessboard/assets/pieces/standard.svg"
+import celtic from "./pieces/celtic.svg"
+import chessnut from "./pieces/chessnut.svg"
+import fantasy from "./pieces/fantasy.svg"
+import papercut from "./pieces/papercut.svg"
+import rhosgfx from "./pieces/rhosgfx.svg"
+import spatial from "./pieces/spatial.svg"
 
 const BASE = `<rect x="8.5" y="30" width="23" height="5.5" rx="2.700"/>`
 const SHAPE = {
@@ -33,15 +40,28 @@ function side(id, c, set) {
 const own = (name, w, b) => ({name, sprite: () =>
     `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">${side("w", w, name)}${side("b", b, name)}</svg>`})
 
+// a drawn set in other colours: white from/to, black from/to, outline
+const tint = (name, svg, w1, w2, b1, b2, line) => ({name, sprite: () => svg.replace(/#fff\b|#bfd3d7|#7f899b|#1c1c2f|#000\b/g,
+    c => ({"#fff": w1, "#bfd3d7": w2, "#7f899b": b1, "#1c1c2f": b2, "#000": line})[c])})
+const set = (name, svg) => ({name, sprite: () => svg})
+
 export const PIECES = {
+    classic: set("Classic", classic),
+    staunton: set("Staunton", celtic),
+    tournament: set("Tournament", chessnut),
+    castle: set("Castle", fantasy),
+    modern: set("Modern", spatial),
+    paper: set("Papercut", papercut),
+    terracotta: set("Terracotta", rhosgfx),
+    wooden: tint("Wooden", celtic, "#fbe3b6", "#cf9a56", "#99603a", "#40200f", "#2a1408"),
+    bronze: tint("Bronze", celtic, "#f8dc95", "#b27a26", "#747982", "#26282e", "#1b150a"),
+    gold: tint("Royal", fantasy, "#ffeeb4", "#d9a437", "#9c2944", "#340915", "#22060d"),
+    jade: tint("Jade", celtic, "#fffdf3", "#d9cdaf", "#3b8f72", "#0d3529", "#0a1f19"),
+    cobalt: tint("Cobalt", spatial, "#ffffff", "#c6d6ec", "#4a7cc4", "#132c5a", "#0a1530"),
     club: own("Club", {fill: "#fbfbf9", shade: "#dcdad4", line: "#55514c", width: 1.2}, {fill: "#5d5a57", shade: "#474441", line: "#211f1d", width: 1.2}),
-    classic: {name: "Classic", sprite: () => classic},
-    wooden: own("Wooden", {fill: "#f3d9a4", shade: "#e0bd7c", line: "#7a5426", width: 1.3}, {fill: "#7d4a2b", shade: "#64381f", line: "#331a0c", width: 1.3}),
-    gold: own("Royal", {fill: "#ffd964", shade: "#efb52e", line: "#7d5300", width: 1.3}, {fill: "#8f1d3f", shade: "#6d1230", line: "#33040f", width: 1.3}),
-    ice: own("Ice", {fill: "#effaff", shade: "#c5e8f7", line: "#3c7d9c", width: 1.3}, {fill: "#2b4a86", shade: "#1f3768", line: "#0b1838", width: 1.3}),
-    candy: own("Candy", {fill: "#ffe3ec", line: "#d81f59"}, {fill: "#1b7fa0", line: "#07303f"}),
     neon: own("Neon", {fill: "#d9fcff", line: "#00b4d8", width: 1.9}, {fill: "#2b0f2a", line: "#ff3d9a", width: 1.9}),
     cute: own("Cute", {fill: "#fffaf0", line: "#7b6250", eye: "#3b2b2b", cheek: "#ffb3b8"}, {fill: "#6a5a86", line: "#2e2444", eye: "#1c1430", cheek: "#ff8fa8"}),
     panda: own("Panda", {fill: "#ffffff", line: "#3a3a3a", eye: "#1a1a1a", cheek: "#ffc2cc"}, {fill: "#3d3d42", line: "#121214", eye: "#ffffff", cheek: "#ff8fa8"}),
+    candy: own("Candy", {fill: "#ffe3ec", line: "#d81f59"}, {fill: "#1b7fa0", line: "#07303f"}),
     pumpkin: own("Pumpkin", {fill: "#ffb347", line: "#8a4300", eye: "#4a2300", cheek: "#ff7b3d"}, {fill: "#4b3566", line: "#1d1030", eye: "#ffc14d", cheek: "#9d6ad6"})
 }

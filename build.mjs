@@ -31,5 +31,7 @@ copy(`${A}/extensions/markers/markers.svg`, path.join(out, "assets/extensions/ma
 copy(`${A}/extensions/promotion-dialog/promotion-dialog.css`, path.join(out, "assets/extensions/promotion-dialog/promotion-dialog.css"))
 copy(`${SF}.js`, path.join(out, "engine/stockfish-19-lite-single.js"))
 copy(`${SF}.wasm`, path.join(out, "engine/stockfish-19-lite-single.wasm"))
+for (const f of fs.readdirSync("src/boards")) copy(`src/boards/${f}`, path.join(out, "boards", f))
+copy("src/licenses.txt", path.join(out, "licenses.txt"))
 copy(FONT, path.join(out, "assets/montserrat-900.woff2")) // ILWG heading font
 console.log("built", out)

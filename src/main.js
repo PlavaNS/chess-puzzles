@@ -11,7 +11,7 @@ const STORE = "ilwg-chess-v1"
 const $ = id => document.getElementById(id)
 
 // ---------- player state (kept in this browser) ----------
-const fresh = () => ({r: 1500, rd: 350, solved: 0, failed: 0, streak: 0, best: 0, hist: [], seen: [], look: {board: "walnut", pieces: "club", sound: "club"}})
+const fresh = () => ({r: 1500, rd: 350, solved: 0, failed: 0, streak: 0, best: 0, hist: [], seen: [], skin2: {board: "walnut", pieces: "classic", sound: "club"}})
 let me = load()
 function load() {
     try { return Object.assign(fresh(), JSON.parse(localStorage.getItem(STORE)) || {}) } catch { return fresh() }
@@ -113,15 +113,15 @@ sprite.style.cssText = "position:absolute;width:0;height:0;overflow:hidden"
 sprite.setAttribute("aria-hidden", "true")
 document.body.append(sprite)
 function applySkin() {
-    document.documentElement.dataset.board = me.look.board
-    sprite.innerHTML = PIECES[me.look.pieces].sprite()
+    document.documentElement.dataset.board = me.skin2.board
+    sprite.innerHTML = PIECES[me.skin2.pieces].sprite()
 }
 applySkin()
 
 const board = new Chessboard($("board"), {
     position: "8/8/8/8/8/8/8/8 w - - 0 1",
     assetsUrl: "./assets/",
-    style: {borderType: BORDER_TYPE.none, animationDuration: 180},
+    style: {borderType: BORDER_TYPE.none, showCoordinates: false, animationDuration: 180},
     extensions: [{class: Markers, props: {autoMarkers: null}}, {class: PromotionDialog}]
 })
 const clearInputMarks = () => { board.removeMarkers(MK.sel); board.removeMarkers(MK.dot); board.removeMarkers(MK.ring); board.removeMarkers(MK.over) }
@@ -163,7 +163,7 @@ const sideName = c => c === COLOR.white ? "White" : "Black"
 
 function moveSound(m) {
     if (me.mute) return
-    playSound(me.look.sound, game.isCheck() ? "check" : m.captured ? "capture" : m.flags.includes("k") || m.flags.includes("q") ? "castle" : "move")
+    playSound(me.skin2.sound, game.isCheck() ? "check" : m.captured ? "capture" : m.flags.includes("k") || m.flags.includes("q") ? "castle" : "move")
 }
 async function playUci(u, animated = true) {
     const m = game.move({from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4]})
@@ -485,32 +485,34 @@ document.addEventListener("keydown", e => {
     if (e.key === "ArrowRight") { e.preventDefault(); step1(1) }
 })
 $("reset").onclick = () => {
-    if (confirm("Reset your rating and statistics?")) { me = {...fresh(), look: me.look, mute: me.mute}; save(); render() }
+    if (confirm("Reset your rating and statistics?")) { me = {...fresh(), skin2: me.skin2, mute: me.mute}; save(); render() }
 }
 const drawMute = () => { $("mute").classList.toggle("off", !!me.mute); $("mute").setAttribute("aria-pressed", String(!!me.mute)) }
 $("mute").onclick = () => { me.mute = !me.mute; save(); drawMute() }
 
 // ---------- settings: board, pieces, sounds ----------
-const BOARDS = {walnut: "Walnut", club: "Club green", forest: "Forest", mint: "Mint", ocean: "Ocean", ice: "Ice", night: "Night", graphite: "Graphite",
-    lilac: "Lilac", candy: "Candy", cherry: "Cherry", coral: "Coral", sand: "Sand", maple: "Maple", pumpkin: "Pumpkin", neon: "Neon"}
+const BOARDS = {walnut: "Classic", oak: "Oak", rosewood: "Rosewood", ebony: "Ebony", marble: "Marble", emerald: "Emerald", onyx: "Onyx", slate: "Slate", steel: "Steel",
+    club: "Club green", forest: "Forest", olive: "Olive", blue: "Blue", ocean: "Ocean", ice: "Ice", night: "Night", graphite: "Graphite", paper: "Paper", coffee: "Coffee",
+    burgundy: "Burgundy", cherry: "Cherry", maple: "Maple", sand: "Sand", mint: "Mint", lilac: "Lilac", coral: "Coral", neon: "Neon", candy: "Candy", pumpkin: "Pumpkin"}
 const samples = set => { // a white knight and a black king as the button picture
-    const all = new DOMParser().parseFromString(PIECES[set].sprite().replaceAll(`${PIECES[set].name}-`, `pv-${set}-`), "image/svg+xml")
-    return `<i class="pair">${["wn", "bk"].map(id => `<svg viewBox="4 2 32 36"><use href="#pv-${set}-${id}"/></svg>`).join("")}</i>` +
-        `<svg class="defs">${["wn", "bk"].map(id => { const el = all.getElementById(id); el.id = `pv-${set}-${id}`; return new XMLSerializer().serializeToString(el) }).join("")}${[...all.querySelectorAll("linearGradient")].map(g => new XMLSerializer().serializeToString(g)).join("")}</svg>`
+    const all = new DOMParser().parseFromString(PIECES[set].sprite(), "image/svg+xml"), xml = el => new XMLSerializer().serializeToString(el)
+    const shared = [...all.querySelectorAll("svg > linearGradient")].map(xml).join("")
+    return `<i class="pair">${["wn", "bk"].map(id => `<img alt="" src="data:image/svg+xml,${encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 1 36 38">${shared}${xml(all.getElementById(id))}</svg>`)}">`).join("")}</i>`
 }
 function options(kind, items, picture) {
     $("set-" + kind).innerHTML = Object.entries(items).map(([id, name]) =>
-        `<button data-id="${id}" aria-pressed="${me.look[kind] === id}">${picture(id)}<span>${name}</span></button>`).join("")
+        `<button data-id="${id}" aria-pressed="${me.skin2[kind] === id}">${picture(id)}<span>${name}</span></button>`).join("")
     $("set-" + kind).onclick = e => {
         const b = e.target.closest("button")
         if (!b) return
-        me.look[kind] = b.dataset.id
+        me.skin2[kind] = b.dataset.id
         for (const x of $("set-" + kind).children) x.setAttribute("aria-pressed", String(x === b))
         if (kind === "sound") {
             me.mute = false
             drawMute()
-            playSound(me.look.sound, "move")
-            setTimeout(() => playSound(me.look.sound, "capture"), 420)
+            playSound(me.skin2.sound, "move")
+            setTimeout(() => playSound(me.skin2.sound, "capture"), 420)
         } else applySkin()
         save()
     }
