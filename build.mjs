@@ -1,0 +1,32 @@
+// node build.mjs <outDir> [dataUrl]
+// Bundles the game into <outDir>. With dataUrl (e.g. "./") the page reads puzzle shards from there,
+// otherwise from https://plavans.github.io/chess-puzzles/.
+import {build} from "esbuild"
+import fs from "node:fs"
+import path from "node:path"
+import {createHash} from "node:crypto"
+const [out, dataUrl] = process.argv.slice(2)
+if (!out) throw new Error("usage: node build.mjs <outDir> [dataUrl]")
+const A = "node_modules/cm-chessboard/assets"
+const SF = "node_modules/stockfish/bin/stockfish-19-lite-single"
+const copy = (from, to) => { fs.mkdirSync(path.dirname(to), {recursive: true}); fs.copyFileSync(from, to) }
+await build({entryPoints: ["src/main.js"], bundle: true, minify: true, format: "iife", target: "es2019",
+  outfile: path.join(out, "game.js"), logLevel: "warning"})
+const html = fs.readFileSync("src/index.html", "utf8")
+  .replace("<!--DATA-->", dataUrl ? `<script>window.CHESS_DATA_URL=${JSON.stringify(dataUrl)}</script>` : "")
+// version the script and stylesheet so browsers never mix a new page with an old cached file
+const tag = f => createHash("md5").update(fs.readFileSync(f)).digest("hex").slice(0, 8)
+fs.writeFileSync(path.join(out, "index.html"), html
+  .replace('src="game.js"', `src="game.js?v=${tag(path.join(out, "game.js"))}"`)
+  .replace('href="style.css"', `href="style.css?v=${tag("src/style.css")}"`))
+copy("src/style.css", path.join(out, "style.css"))
+copy(`${A}/chessboard.css`, path.join(out, "assets/chessboard.css"))
+copy(`${A}/pieces/standard.svg`, path.join(out, "assets/pieces/standard.svg"))
+copy(`${A}/extensions/markers/markers.css`, path.join(out, "assets/extensions/markers/markers.css"))
+copy(`${A}/extensions/markers/markers.svg`, path.join(out, "assets/extensions/markers/markers.svg"))
+copy(`${A}/extensions/promotion-dialog/promotion-dialog.css`, path.join(out, "assets/extensions/promotion-dialog/promotion-dialog.css"))
+copy(`${SF}.js`, path.join(out, "engine/stockfish-19-lite-single.js"))
+copy(`${SF}.wasm`, path.join(out, "engine/stockfish-19-lite-single.wasm"))
+for (const s of ["move", "capture", "check"]) copy(`sounds/${s}.wav`, path.join(out, `sounds/${s}.wav`))
+copy("../../GamePortal/static/assets/fonts/montserrat-900.woff2", path.join(out, "assets/montserrat-900.woff2")) // ILWG heading font
+console.log("built", out)
