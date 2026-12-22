@@ -21,8 +21,8 @@ const hist = [1500,1580,1642,1611,1668,1703,1689,1734,1762,1748,1791,1815,1803,1
 const state = {r: 1866, rd: 95, solved: 11, failed: 3, streak: 4, best: 6, hist, seen: []}
 const D = [1280, 720], M = [540, 960]
 for (const [[w, h], name, board, pieces, settings] of [
-  [D, "desktop", "walnut", "classic"], [D, "rosewood", "rosewood", "wooden"], [D, "emerald", "emerald", "staunton"], [D, "settings", "walnut", "classic", true],
-  [M, "mobile", "walnut", "classic"], [M, "slate", "slate", "bronze"]]) {
+  [D, "desktop", "walnut", "classic"], [D, "rosewood", "rosewood", "wood3d"], [D, "emerald", "emerald", "gloss3d"], [D, "settings", "walnut", "classic", true],
+  [M, "mobile", "walnut", "classic"], [M, "slate", "slate", "gloss3d"]]) {
   const p = await b.newPage({viewport: {width: w, height: h}})
   await p.addInitScript(s => localStorage.setItem("ilwg-chess-v1", s), JSON.stringify({...state, skin2: {board, pieces, sound: "club"}}))
   await p.goto("http://localhost:8772/index.html")

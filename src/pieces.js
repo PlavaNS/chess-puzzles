@@ -6,6 +6,8 @@ import chessnut from "./pieces/chessnut.svg"
 import fantasy from "./pieces/fantasy.svg"
 import papercut from "./pieces/papercut.svg"
 import rhosgfx from "./pieces/rhosgfx.svg"
+import gloss3d from "./pieces/3d-gloss.svg"
+import wood3d from "./pieces/3d-wood.svg"
 import spatial from "./pieces/spatial.svg"
 
 const BASE = `<rect x="8.5" y="30" width="23" height="5.5" rx="2.700"/>`
@@ -47,6 +49,8 @@ const set = (name, svg) => ({name, sprite: () => svg})
 
 export const PIECES = {
     classic: set("Classic", classic),
+    gloss3d: set("Door 404 3D", gloss3d), // our own models: art/3d
+    wood3d: set("3D Wood", wood3d),
     staunton: set("Staunton", celtic),
     tournament: set("Tournament", chessnut),
     castle: set("Castle", fantasy),
