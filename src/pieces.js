@@ -19,23 +19,29 @@ function face(p, eye, cheek) {
 <circle cx="-5" cy="2.400" r="1.100" fill="${cheek}"/><circle cx="5" cy="2.400" r="1.100" fill="${cheek}"/>
 <path d="M-1.300 2q1.300 1.500 2.600 0" fill="none" stroke="${eye}" stroke-width=".9" stroke-linecap="round"/></g>`
 }
-function draw(colors, withFace) {
-    return Object.entries(colors).flatMap(([side, c]) => Object.keys(SHAPE).map(p => {
+// colours of one side: fill, line, optional shade (right half, gives the pieces volume), eye + cheek for faces
+function side(id, c, set) {
+    const fill = c.shade ? `url(#${set}-${id})` : c.fill
+    const defs = c.shade ? `<linearGradient id="${set}-${id}" gradientUnits="userSpaceOnUse" x1="8" y1="0" x2="32" y2="6"><stop offset=".56" stop-color="${c.fill}"/><stop offset=".6" stop-color="${c.shade}"/></linearGradient>` : ""
+    return defs + Object.keys(SHAPE).map(p => {
         const body = (SHAPE[p] + BASE).replace('class="cut"', `fill="none" stroke="${c.line}" stroke-width="1.800"`)
             .replace('class="cross"', `fill="none" stroke="${c.line}" stroke-width="4.600"`)
         const cross = p === "k" ? `<path d="M20 4v7.500M16.500 7.200h7" stroke="${c.fill}" stroke-width="2" fill="none"/>` : ""
-        return `<g id="${side}${p}" fill="${c.fill}" stroke="${c.line}" stroke-width="1.500" stroke-linejoin="round" stroke-linecap="round">${body}${cross}${withFace ? face(p, c.eye, c.cheek) : ""}</g>`
-    })).join("")
+        return `<g id="${id}${p}" fill="${fill}" stroke="${c.line}" stroke-width="${c.width || 1.5}" stroke-linejoin="round" stroke-linecap="round">${body}${cross}${c.eye ? face(p, c.eye, c.cheek) : ""}</g>`
+    }).join("")
 }
-const svg = inner => `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">${inner}</svg>`
+const own = (name, w, b) => ({name, sprite: () =>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">${side("w", w, name)}${side("b", b, name)}</svg>`})
 
 export const PIECES = {
+    club: own("Club", {fill: "#fbfbf9", shade: "#dcdad4", line: "#55514c", width: 1.2}, {fill: "#5d5a57", shade: "#474441", line: "#211f1d", width: 1.2}),
     classic: {name: "Classic", sprite: () => classic},
-    cute: {name: "Cute", sprite: () => svg(draw({
-        w: {fill: "#fffaf0", line: "#7b6250", eye: "#3b2b2b", cheek: "#ffb3b8"},
-        b: {fill: "#6a5a86", line: "#2e2444", eye: "#1c1430", cheek: "#ff8fa8"}}, true))},
-    smooth: {name: "Smooth", sprite: () => svg(draw({
-        w: {fill: "#fbfbf8", line: "#55524e"}, b: {fill: "#4d4a48", line: "#1f1d1c"}}))},
-    candy: {name: "Candy", sprite: () => svg(draw({
-        w: {fill: "#ffe3ec", line: "#d81f59"}, b: {fill: "#1b7fa0", line: "#07303f"}}))}
+    wooden: own("Wooden", {fill: "#f3d9a4", shade: "#e0bd7c", line: "#7a5426", width: 1.3}, {fill: "#7d4a2b", shade: "#64381f", line: "#331a0c", width: 1.3}),
+    gold: own("Royal", {fill: "#ffd964", shade: "#efb52e", line: "#7d5300", width: 1.3}, {fill: "#8f1d3f", shade: "#6d1230", line: "#33040f", width: 1.3}),
+    ice: own("Ice", {fill: "#effaff", shade: "#c5e8f7", line: "#3c7d9c", width: 1.3}, {fill: "#2b4a86", shade: "#1f3768", line: "#0b1838", width: 1.3}),
+    candy: own("Candy", {fill: "#ffe3ec", line: "#d81f59"}, {fill: "#1b7fa0", line: "#07303f"}),
+    neon: own("Neon", {fill: "#d9fcff", line: "#00b4d8", width: 1.9}, {fill: "#2b0f2a", line: "#ff3d9a", width: 1.9}),
+    cute: own("Cute", {fill: "#fffaf0", line: "#7b6250", eye: "#3b2b2b", cheek: "#ffb3b8"}, {fill: "#6a5a86", line: "#2e2444", eye: "#1c1430", cheek: "#ff8fa8"}),
+    panda: own("Panda", {fill: "#ffffff", line: "#3a3a3a", eye: "#1a1a1a", cheek: "#ffc2cc"}, {fill: "#3d3d42", line: "#121214", eye: "#ffffff", cheek: "#ff8fa8"}),
+    pumpkin: own("Pumpkin", {fill: "#ffb347", line: "#8a4300", eye: "#4a2300", cheek: "#ff7b3d"}, {fill: "#4b3566", line: "#1d1030", eye: "#ffc14d", cheek: "#9d6ad6"})
 }

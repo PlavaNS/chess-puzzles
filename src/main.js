@@ -11,7 +11,7 @@ const STORE = "ilwg-chess-v1"
 const $ = id => document.getElementById(id)
 
 // ---------- player state (kept in this browser) ----------
-const fresh = () => ({r: 1500, rd: 350, solved: 0, failed: 0, streak: 0, best: 0, hist: [], seen: [], skin: {board: "walnut", pieces: "classic", sound: "bubble"}})
+const fresh = () => ({r: 1500, rd: 350, solved: 0, failed: 0, streak: 0, best: 0, hist: [], seen: [], look: {board: "walnut", pieces: "club", sound: "club"}})
 let me = load()
 function load() {
     try { return Object.assign(fresh(), JSON.parse(localStorage.getItem(STORE)) || {}) } catch { return fresh() }
@@ -113,8 +113,8 @@ sprite.style.cssText = "position:absolute;width:0;height:0;overflow:hidden"
 sprite.setAttribute("aria-hidden", "true")
 document.body.append(sprite)
 function applySkin() {
-    document.documentElement.dataset.board = me.skin.board
-    sprite.innerHTML = PIECES[me.skin.pieces].sprite()
+    document.documentElement.dataset.board = me.look.board
+    sprite.innerHTML = PIECES[me.look.pieces].sprite()
 }
 applySkin()
 
@@ -163,7 +163,7 @@ const sideName = c => c === COLOR.white ? "White" : "Black"
 
 function moveSound(m) {
     if (me.mute) return
-    playSound(me.skin.sound, game.isCheck() ? "check" : m.captured ? "capture" : m.flags.includes("k") || m.flags.includes("q") ? "castle" : "move")
+    playSound(me.look.sound, game.isCheck() ? "check" : m.captured ? "capture" : m.flags.includes("k") || m.flags.includes("q") ? "castle" : "move")
 }
 async function playUci(u, animated = true) {
     const m = game.move({from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4]})
@@ -230,7 +230,8 @@ async function start() {
     } catch (e) {
         console.error(e)
         say("No puzzle loaded", "Check your connection, then press Next.", "bad")
-        $("next").hidden = false
+        $("acts").inert = false
+        for (const b of $("acts").children) b.hidden = b.id !== "next"
         return
     }
     if (location.search.includes("test")) window.__pz = pz
@@ -360,7 +361,7 @@ async function hint() {
     board.removeMarkers(MK.hint)
     board.addMarker(MK.hint, u.slice(0, 2))
     if (usedHint > 1) board.addMarker(MK.hint, u.slice(2, 4))
-    say("Hint", usedHint > 1 ? "Move it to the marked square." : "Move the marked piece. Tap Hint again for the square.", "", playerColor)
+    say("Hint", usedHint > 1 ? "Move it to the marked square." : "Move the marked piece.", "", playerColor)
 }
 
 // ---------- analysis: play any move from any position, the computer answers ----------
@@ -397,6 +398,9 @@ async function analysisMove(u) {
 
 // ---------- UI ----------
 function setButtons() {
+    // while a move plays or a puzzle loads the buttons stay where they are and only stop reacting
+    $("acts").inert = mode === "load" || mode === "busy" || mode === "thinking"
+    if ($("acts").inert) return
     const show = (id, on) => { $(id).hidden = !on }
     const over = mode === "done" || mode === "analysis"
     show("hint", mode === "puzzle")
@@ -481,38 +485,39 @@ document.addEventListener("keydown", e => {
     if (e.key === "ArrowRight") { e.preventDefault(); step1(1) }
 })
 $("reset").onclick = () => {
-    if (confirm("Reset your rating and statistics?")) { me = {...fresh(), skin: me.skin, mute: me.mute}; save(); render() }
+    if (confirm("Reset your rating and statistics?")) { me = {...fresh(), look: me.look, mute: me.mute}; save(); render() }
 }
 const drawMute = () => { $("mute").classList.toggle("off", !!me.mute); $("mute").setAttribute("aria-pressed", String(!!me.mute)) }
 $("mute").onclick = () => { me.mute = !me.mute; save(); drawMute() }
 
 // ---------- settings: board, pieces, sounds ----------
-const BOARDS = {walnut: "Walnut", forest: "Forest", ocean: "Ocean", candy: "Candy", lilac: "Lilac", night: "Night"}
-const knight = set => {
-    const el = new DOMParser().parseFromString(PIECES[set].sprite(), "image/svg+xml").getElementById("wn")
-    el.removeAttribute("id")
-    return `<svg viewBox="0 0 40 40">${new XMLSerializer().serializeToString(el)}</svg>`
+const BOARDS = {walnut: "Walnut", club: "Club green", forest: "Forest", mint: "Mint", ocean: "Ocean", ice: "Ice", night: "Night", graphite: "Graphite",
+    lilac: "Lilac", candy: "Candy", cherry: "Cherry", coral: "Coral", sand: "Sand", maple: "Maple", pumpkin: "Pumpkin", neon: "Neon"}
+const samples = set => { // a white knight and a black king as the button picture
+    const all = new DOMParser().parseFromString(PIECES[set].sprite().replaceAll(`${PIECES[set].name}-`, `pv-${set}-`), "image/svg+xml")
+    return `<i class="pair">${["wn", "bk"].map(id => `<svg viewBox="4 2 32 36"><use href="#pv-${set}-${id}"/></svg>`).join("")}</i>` +
+        `<svg class="defs">${["wn", "bk"].map(id => { const el = all.getElementById(id); el.id = `pv-${set}-${id}`; return new XMLSerializer().serializeToString(el) }).join("")}${[...all.querySelectorAll("linearGradient")].map(g => new XMLSerializer().serializeToString(g)).join("")}</svg>`
 }
 function options(kind, items, picture) {
     $("set-" + kind).innerHTML = Object.entries(items).map(([id, name]) =>
-        `<button data-id="${id}" aria-pressed="${me.skin[kind] === id}">${picture(id)}<span>${name}</span></button>`).join("")
+        `<button data-id="${id}" aria-pressed="${me.look[kind] === id}">${picture(id)}<span>${name}</span></button>`).join("")
     $("set-" + kind).onclick = e => {
         const b = e.target.closest("button")
         if (!b) return
-        me.skin[kind] = b.dataset.id
+        me.look[kind] = b.dataset.id
         for (const x of $("set-" + kind).children) x.setAttribute("aria-pressed", String(x === b))
         if (kind === "sound") {
             me.mute = false
             drawMute()
-            playSound(me.skin.sound, "move")
-            setTimeout(() => playSound(me.skin.sound, "capture"), 420)
+            playSound(me.look.sound, "move")
+            setTimeout(() => playSound(me.look.sound, "capture"), 420)
         } else applySkin()
         save()
     }
 }
 const names = o => Object.fromEntries(Object.entries(o).map(([id, x]) => [id, x.name]))
 options("board", BOARDS, id => `<i class="sw" data-board="${id}"></i>`)
-options("pieces", names(PIECES), knight)
+options("pieces", names(PIECES), samples)
 options("sound", names(SOUNDS), () => `<svg class="ico" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/></svg>`)
 $("gear").onclick = () => $("settings").showModal()
 $("settings").onclick = e => { if (e.target === $("settings")) $("settings").close() } // tap outside the panel
