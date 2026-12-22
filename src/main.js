@@ -392,6 +392,8 @@ function setButtons() {
     show("analyze", mode === "done")
     show("next", over)
     const nav = mode === "puzzle" || over
+    show("back", mode !== "done") // after a puzzle the bar belongs to Try again, Solution, Analysis and Next
+    show("fwd", mode !== "done")
     $("back").disabled = !nav || view === 0
     $("fwd").disabled = !nav || view >= line.length - 1
 }
