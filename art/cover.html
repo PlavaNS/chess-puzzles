@@ -1,16 +1,17 @@
 <!doctype html><html><head><meta charset="utf-8"><style>
 *{box-sizing:border-box}body{margin:0;width:var(--w);height:var(--h);overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif;
-background:radial-gradient(circle at 75% 40%,#3a2c12 0,#1a1407 45%,#0e0f14 100%);color:#fff;position:relative}
+background:radial-gradient(circle at 75% 40%,#3a1530 0,#171326 50%,#0d1018 100%);color:#fff;position:relative}
 .board{position:absolute;display:grid;grid-template-columns:repeat(8,1fr);box-shadow:0 30px 80px #000c,0 0 0 6px #3b2a17;border-radius:6px;overflow:hidden}
 .sq{position:relative}.l{background:#ecd9b9}.d{background:#ae8a68}.hl.l{background:#f3e27a}.hl.d{background:#d8c050}
 .sq svg{position:absolute;inset:0;width:100%;height:100%}
 .title{position:absolute;font-weight:900;letter-spacing:-.01em;line-height:.92;text-shadow:0 4px 24px #000}
-.title span{color:#f5b83d}.sub{position:absolute;font-weight:700;text-shadow:0 2px 12px #000}
-.pill{display:inline-block;background:#f5b83d;color:#1b1300;border-radius:999px;padding:.2em .8em;font-weight:900;text-shadow:none}
-</style></head><body>
+.title span{color:#ff3d6e}.sub{position:absolute;font-weight:700;text-shadow:0 2px 12px #000}
+.pill{display:inline-block;background:#ff3d6e;color:#fff;border-radius:999px;padding:.2em .8em;font-weight:900;text-shadow:none}
+#coach{position:absolute;bottom:-4px;filter:drop-shadow(0 10px 30px #000a)}#coach svg{display:block;width:100%}.m0,.m2{display:none}</style></head><body>
 <div class="board" id="b"></div>
+<div id="coach"></div>
 <div class="title" id="t">CHESS<br><span>PUZZLES</span></div>
-<div class="sub" id="s"><span class="pill">6,000,000+</span><br>rated puzzles<br>your rating · progress</div>
+<div class="sub" id="s"><span class="pill">6,000,000+</span><br>rated puzzles</div>
 <script>
 const P=new URLSearchParams(location.search), mode=P.get("m")
 const fen="r4rk1/1Q4n1/4b1BP/4p3/5p1q/3P2R1/5PP1/6K1"
@@ -21,8 +22,10 @@ function cell(r,f,p){const d=document.createElement("div");const sq="abcdefgh"[f
 if(p){const c=p===p.toUpperCase()?"w":"b";d.innerHTML=`<svg viewBox="0 0 40 40"><use href="assets/pieces/standard.svg#${c}${p.toLowerCase()}"/></svg>`}b.appendChild(d)}
 const W=+P.get("w"),H=+P.get("h");document.body.style.setProperty("--w",W+"px");document.body.style.setProperty("--h",H+"px")
 const t=document.getElementById("t"),s=document.getElementById("s")
+fetch("coach.svg").then(r=>r.text()).then(x=>{document.getElementById("coach").innerHTML=x})
+Object.assign(document.getElementById("coach").style,mode==="cover"?{width:"400px",left:"440px"}:{width:"190px",left:"150px"})
 if(mode==="cover"){Object.assign(b.style,{width:"540px",height:"540px",right:"50px",top:"90px",transform:"rotate(-4deg)"})
- Object.assign(t.style,{left:"70px",top:"150px",fontSize:"118px"});Object.assign(s.style,{left:"74px",top:"420px",fontSize:"34px",lineHeight:"1.6"})}
+ Object.assign(t.style,{left:"70px",top:"90px",fontSize:"118px"});Object.assign(s.style,{left:"74px",top:"350px",fontSize:"34px",lineHeight:"1.6"})}
 else{Object.assign(b.style,{width:"226px",height:"226px",right:"14px",top:"80px",transform:"rotate(-5deg)"})
- Object.assign(t.style,{left:"22px",top:"92px",fontSize:"45px"});Object.assign(s.style,{left:"24px",top:"238px",fontSize:"15px",lineHeight:"1.7"})}
+ Object.assign(t.style,{left:"22px",top:"40px",fontSize:"50px"});Object.assign(s.style,{left:"24px",top:"160px",fontSize:"17px",lineHeight:"1.7"})}
 </script></body></html>

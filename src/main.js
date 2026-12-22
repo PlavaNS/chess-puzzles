@@ -2,7 +2,8 @@ import {Chess} from "chess.js"
 import {Chessboard, COLOR, INPUT_EVENT_TYPE, BORDER_TYPE} from "cm-chessboard/src/Chessboard.js"
 import {Markers} from "cm-chessboard/src/extensions/markers/Markers.js"
 import {PromotionDialog, PROMOTION_DIALOG_RESULT_TYPE} from "cm-chessboard/src/extensions/promotion-dialog/PromotionDialog.js"
-import {playSound, preloadSounds} from "./sound.js"
+import {playSound, unlockSound, SOUNDS} from "./sound.js"
+import {PIECES} from "./pieces.js"
 
 // Puzzle shards (Lichess puzzle database, CC0) are served from their own GitHub Pages site.
 const DATA = window.CHESS_DATA_URL || "https://plavans.github.io/chess-puzzles/"
@@ -10,7 +11,7 @@ const STORE = "ilwg-chess-v1"
 const $ = id => document.getElementById(id)
 
 // ---------- player state (kept in this browser) ----------
-const fresh = () => ({r: 1500, rd: 350, solved: 0, failed: 0, streak: 0, best: 0, hist: [], seen: []})
+const fresh = () => ({r: 1500, rd: 350, solved: 0, failed: 0, streak: 0, best: 0, hist: [], seen: [], skin: {board: "walnut", pieces: "classic", sound: "bubble"}})
 let me = load()
 function load() {
     try { return Object.assign(fresh(), JSON.parse(localStorage.getItem(STORE)) || {}) } catch { return fresh() }
@@ -105,10 +106,22 @@ const MK = {
     dot: {class: "mk-dot", slice: "markerDot", position: "above"},
     ring: {class: "mk-ring", slice: "markerCircle", position: "above"}
 }
+// The board draws pieces from the sprite in this element; filling it here lets the set change at any time.
+const sprite = document.createElement("div")
+sprite.id = "cm-chessboard-sprite"
+sprite.style.cssText = "position:absolute;width:0;height:0;overflow:hidden"
+sprite.setAttribute("aria-hidden", "true")
+document.body.append(sprite)
+function applySkin() {
+    document.documentElement.dataset.board = me.skin.board
+    sprite.innerHTML = PIECES[me.skin.pieces].sprite()
+}
+applySkin()
+
 const board = new Chessboard($("board"), {
     position: "8/8/8/8/8/8/8/8 w - - 0 1",
     assetsUrl: "./assets/",
-    style: {borderType: BORDER_TYPE.none, pieces: {file: "pieces/standard.svg"}, animationDuration: 180},
+    style: {borderType: BORDER_TYPE.none, animationDuration: 180},
     extensions: [{class: Markers, props: {autoMarkers: null}}, {class: PromotionDialog}]
 })
 const clearInputMarks = () => { board.removeMarkers(MK.sel); board.removeMarkers(MK.dot); board.removeMarkers(MK.ring); board.removeMarkers(MK.over) }
@@ -150,7 +163,7 @@ const sideName = c => c === COLOR.white ? "White" : "Black"
 
 function moveSound(m) {
     if (me.mute) return
-    playSound(game.isCheck() ? "check" : m.captured ? "capture" : m.flags.includes("k") || m.flags.includes("q") ? "castle" : "move")
+    playSound(me.skin.sound, game.isCheck() ? "check" : m.captured ? "capture" : m.flags.includes("k") || m.flags.includes("q") ? "castle" : "move")
 }
 async function playUci(u, animated = true) {
     const m = game.move({from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4]})
@@ -318,7 +331,7 @@ function finish(win, gaveUp = false) {
     else if (win) say("Solved with a hint", retry ? "You got it this time." : "With a hint it counts as a miss.", "")
     else if (gaveUp) say("Solution", "Watch the winning line.", "bad")
     else say("Not this one", "Try again, or look at the solution.", "bad")
-    $("pinfo").innerHTML = `Puzzle <a href="https://lichess.org/training/${pz.id}" target="_blank" rel="noopener">#${pz.id}</a> · rating <b>${pz.rating}</b>`
+    $("pinfo").innerHTML = `Puzzle rating <b>${pz.rating}</b>`
     mode = "done"
     setButtons()
 }
@@ -463,14 +476,47 @@ $("analyze").onclick = startAnalysis
 $("back").onclick = () => step1(-1)
 $("fwd").onclick = () => step1(1)
 document.addEventListener("keydown", e => {
+    if ($("settings").open) return
     if (e.key === "ArrowLeft") { e.preventDefault(); step1(-1) }
     if (e.key === "ArrowRight") { e.preventDefault(); step1(1) }
 })
 $("reset").onclick = () => {
-    if (confirm("Reset your rating and statistics?")) { me = fresh(); save(); render() }
+    if (confirm("Reset your rating and statistics?")) { me = {...fresh(), skin: me.skin, mute: me.mute}; save(); render() }
 }
 const drawMute = () => { $("mute").classList.toggle("off", !!me.mute); $("mute").setAttribute("aria-pressed", String(!!me.mute)) }
 $("mute").onclick = () => { me.mute = !me.mute; save(); drawMute() }
+
+// ---------- settings: board, pieces, sounds ----------
+const BOARDS = {walnut: "Walnut", forest: "Forest", ocean: "Ocean", candy: "Candy", lilac: "Lilac", night: "Night"}
+const knight = set => {
+    const el = new DOMParser().parseFromString(PIECES[set].sprite(), "image/svg+xml").getElementById("wn")
+    el.removeAttribute("id")
+    return `<svg viewBox="0 0 40 40">${new XMLSerializer().serializeToString(el)}</svg>`
+}
+function options(kind, items, picture) {
+    $("set-" + kind).innerHTML = Object.entries(items).map(([id, name]) =>
+        `<button data-id="${id}" aria-pressed="${me.skin[kind] === id}">${picture(id)}<span>${name}</span></button>`).join("")
+    $("set-" + kind).onclick = e => {
+        const b = e.target.closest("button")
+        if (!b) return
+        me.skin[kind] = b.dataset.id
+        for (const x of $("set-" + kind).children) x.setAttribute("aria-pressed", String(x === b))
+        if (kind === "sound") {
+            me.mute = false
+            drawMute()
+            playSound(me.skin.sound, "move")
+            setTimeout(() => playSound(me.skin.sound, "capture"), 420)
+        } else applySkin()
+        save()
+    }
+}
+const names = o => Object.fromEntries(Object.entries(o).map(([id, x]) => [id, x.name]))
+options("board", BOARDS, id => `<i class="sw" data-board="${id}"></i>`)
+options("pieces", names(PIECES), knight)
+options("sound", names(SOUNDS), () => `<svg class="ico" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/></svg>`)
+$("gear").onclick = () => $("settings").showModal()
+$("settings").onclick = e => { if (e.target === $("settings")) $("settings").close() } // tap outside the panel
+
 $("fs").hidden = !(document.fullscreenEnabled || document.webkitFullscreenEnabled)
 $("fs").onclick = () => {
     const el = document.documentElement
@@ -479,7 +525,7 @@ $("fs").onclick = () => {
 }
 // inside the portal's player its own close button sits in the top right corner
 if (window.self !== window.top) document.body.classList.add("framed")
-document.addEventListener("pointerdown", preloadSounds, {once: true})
+document.addEventListener("pointerdown", unlockSound, {once: true})
 window.addEventListener("resize", drawChart)
 drawMute()
 start()

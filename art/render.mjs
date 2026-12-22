@@ -9,6 +9,7 @@ const serve = root => http.createServer((q, s) => {
   const f = path.join(root, decodeURIComponent(q.url.split("?")[0]))
   fs.readFile(f, (e, d) => { if (e) { s.writeHead(404); s.end() } else { s.writeHead(200, {"content-type": types[path.extname(f)] || "application/octet-stream"}); s.end(d) } })
 })
+fs.copyFileSync("src/coach.svg", "art/coach.svg")
 serve("art").listen(8771); serve("../site").listen(8772)
 const b = await chromium.launch({channel: "chrome"})
 for (const [m, w, h, f] of [["cover", 1280, 720, "chess-puzzles-cover.jpg"], ["thumb", 512, 384, "chess-puzzles-thumb.jpg"]]) {
@@ -27,4 +28,5 @@ for (const [w, h, f] of [[1280, 720, "chess-puzzles-desktop.jpg"], [540, 960, "c
   await p.screenshot({path: path.join(out, f), type: "jpeg", quality: 88}); await p.close()
 }
 await b.close()
+fs.unlinkSync("art/coach.svg")
 console.log("rendered", out); process.exit(0)
